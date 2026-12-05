@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DropIn — Here We Go!</title>
+  <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/stompjs@2.3.3/lib/stomp.min.js"></script>
+  <style>
+    :root {
+      --bg-main: #0f172a;
+      --bg-panel: #1e293b;
+      --bg-elevated: #334155;
+      --accent: #6366f1;
+      --accent-hover: #4f46e5;
+      --text-primary: #f8fafc;
+      --text-muted: #94a3b8;
+      --border: #334155;
+      --online: #10b981;
+    }
+
+    * { box-sizing: border-box; font-family: 'Inter', system-ui, -apple-system, sans-serif; margin: 0; padding: 0; }
+    body { background: var(--bg-main); color: var(--text-primary); height: 100vh; display: flex; justify-content: center; align-items: center; overflow: hidden; }
+
+    /* Login Card */
+    #login-screen {
+      background: var(--bg-panel);
+      padding: 2.5rem;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+      width: 90%;
+      max-width: 380px;
+      text-align: center;
+    }
+    .brand-icon {
+      width: 48px; height: 48px; margin: 0 auto 14px;
+      background: linear-gradient(135deg, #6366f1, #a855f7);
+      border-radius: 12px; display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 22px; color: white;
+    }
+    #login-screen h2 { font-size: 1.4rem; margin-bottom: 6px; }
+    #login-screen p { color: var(--text-muted); font-size: 0.88rem; margin-bottom: 20px; }
+    #login-screen input {
+      width: 100%; padding: 12px 14px; margin-bottom: 12px;
+      background: var(--bg-main); border: 1px solid var(--border);
+      border-radius: 10px; color: white; font-size: 0.95rem; outline: none;
+      transition: border-color 0.2s;
+    }
+    #login-screen input:focus { border-color: var(--accent); }
+    .btn-row { display: flex; gap: 10px; margin-top: 6px; }
+    button {
+      padding: 12px 16px; background: var(--accent); color: white;
+      border: none; border-radius: 10px; cursor: pointer; font-weight: 600;
+      font-size: 0.92rem; transition: background 0.2s, transform 0.1s; flex: 1;
+    }
+    button:hover { background: var(--accent-hover); }
+    button:active { transform: scale(0.98); }
+    button.secondary { background: var(--bg-elevated); color: var(--text-primary); }
+    button.secondary:hover { background: #475569; }
+
+    /* Main App Layout */
+    #chat-app {
+      display: none; width: 95vw; max-width: 1100px; height: 90vh;
+      background: var(--bg-panel); border-radius: 16px; border: 1px solid var(--border);
+      overflow: hidden; box-shadow: 0 25px 50px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Sidebar */
+    #sidebar {
+      width: 290px; background: #162032; border-right: 1px solid var(--border);
+      display: flex; flex-direction: column;
+    }
+    #sidebar-header {
+      padding: 20px; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    #room-pill {
+      background: rgba(99, 102, 241, 0.15); color: #818cf8;
+      padding: 4px 10px; border-radius: 20px; font-size: 0.78rem; font-weight: 600;
+      border: 1px solid rgba(99, 102, 241, 0.3);
+    }
+    #copy-link-btn {
+      margin: 14px 16px; padding: 10px; background: var(--bg-elevated);
+      border: 1px solid #475569; font-size: 0.85rem; flex: none;
+    }
+    #copy-link-btn:hover { background: var(--accent); border-color: var(--accent); }
+    .section-label {
+      padding: 6px 18px; font-size: 0.72rem; text-transform: uppercase;
+      letter-spacing: 0.08em; color: var(--text-muted); font-weight: 700;
+    }
+    #user-list { list-style: none; overflow-y: auto; flex: 1; padding: 6px 10px; }
+    #user-list li {
+      padding: 10px 12px; border-radius: 10px; cursor: pointer;
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 4px; transition: background 0.15s;
+    }
+    #user-list li:hover { background: rgba(255, 255, 255, 0.05); }
+    #user-list li.active { background: var(--accent); color: white; }
+    .user-info { display: flex; align-items: center; gap: 10px; }
+    .avatar {
+      width: 34px; height: 34px; border-radius: 50%;
+      background: #334155; display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 0.85rem; position: relative;
+    }
+    .status-dot {
+      width: 9px; height: 9px; background: var(--online);
+      border-radius: 50%; position: absolute; bottom: 0; right: 0;
+      border: 2px solid #162032;
+    }
+    .unread-badge {
+      background: #ef4444; color: white; font-size: 0.72rem; font-weight: 700;
+      padding: 2px 7px; border-radius: 12px;
+    }
+
+    /* Chat Area */
+    #chat-area { flex: 1; display: flex; flex-direction: column; background: var(--bg-main); }
+    #chat-header {
+      padding: 16px 24px; background: var(--bg-panel); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    #chat-title { font-weight: 700; font-size: 1.05rem; }
+    #chat-subtitle { font-size: 0.8rem; color: var(--text-muted); }
+
+    /* Top-Right User Profile Badge */
+    #user-profile {
+      display: flex; align-items: center; gap: 10px;
+      background: var(--bg-main); border: 1px solid var(--border);
+      padding: 6px 14px 6px 8px; border-radius: 999px;
+      flex-shrink: 0;
+    }
+    #profile-avatar {
+      width: 30px; height: 30px; border-radius: 50%;
+      background: linear-gradient(135deg, #6366f1, #a855f7);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 0.78rem; color: white; position: relative;
+    }
+    #profile-avatar .status-dot {
+      border-color: var(--bg-main);
+    }
+    #profile-details { display: flex; flex-direction: column; line-height: 1.2; }
+    #profile-name { font-size: 0.86rem; font-weight: 600; color: var(--text-primary); }
+    #profile-role { font-size: 0.68rem; color: var(--text-muted); }
+
+    #messages {
+      flex: 1; padding: 20px 24px; overflow-y: auto;
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .empty-state {
+      margin: auto; text-align: center; color: var(--text-muted); max-width: 280px;
+    }
+
+    /* Spring Pop-Out Message Animation */
+    .msg-wrapper {
+      display: flex;
+      flex-direction: column;
+      max-width: 68%;
+      animation: msgPopOut 0.32s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+    .msg-wrapper.sent {
+      align-self: flex-end;
+      align-items: flex-end;
+      transform-origin: bottom right;
+    }
+    .msg-wrapper.received {
+      align-self: flex-start;
+      align-items: flex-start;
+      transform-origin: bottom left;
+    }
+
+    .msg {
+      padding: 11px 15px; border-radius: 14px; font-size: 0.94rem; line-height: 1.45;
+      word-wrap: break-word;
+    }
+    .sent .msg { background: var(--accent); color: white; border-bottom-right-radius: 4px; }
+    .received .msg { background: var(--bg-panel); color: var(--text-primary); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+    .msg-time { font-size: 0.7rem; color: var(--text-muted); margin-top: 4px; padding: 0 4px; }
+
+    @keyframes msgPopOut {
+      0% {
+        opacity: 0;
+        transform: scale(0.35) translateY(14px);
+      }
+      70% {
+        opacity: 1;
+        transform: scale(1.03) translateY(-2px);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
+    }
+
+    /* Input Bar */
+    #input-bar {
+      padding: 16px 20px; background: var(--bg-panel); border-top: 1px solid var(--border);
+      display: flex; gap: 12px;
+    }
+    #msg-input {
+      flex: 1; padding: 12px 16px; background: var(--bg-main);
+      border: 1px solid var(--border); border-radius: 12px;
+      color: white; font-size: 0.95rem; outline: none;
+    }
+    #msg-input:focus { border-color: var(--accent); }
+    #msg-input:disabled { opacity: 0.5; cursor: not-allowed; }
+    #send-btn { flex: none; padding: 0 22px; }
+    #send-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    @media (max-width: 700px) {
+      #chat-app { width: 100vw; height: 100vh; border-radius: 0; flex-direction: column; }
+      #sidebar { width: 100%; height: 180px; border-right: none; border-bottom: 1px solid var(--border); }
+      #user-list { display: flex; overflow-x: auto; padding: 6px 12px; gap: 8px; }
+      #user-list li { flex: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="login-screen">
+    <div class="brand-icon">D</div>
+    <h2>DropIn</h2>
+    <p>Here We Go!</p>
+    <input type="text" id="username-input" placeholder="Display name (e.g. Mukesh)" />
+    <input type="text" id="room-input" placeholder="Room code" />
+    <div class="btn-row">
+      <button type="button" class="secondary" onclick="generateRoom()">Generate Code</button>
+      <button type="button" onclick="connect()">Enter Room</button>
+    </div>
+  </div>
+
+  <div id="chat-app">
+    <div id="sidebar">
+      <div id="sidebar-header">
+        <strong>DropIn</strong>
+        <span id="room-pill"></span>
+      </div>
+      <button id="copy-link-btn" onclick="copyInviteLink()">Copy Invite Link</button>
+      <div class="section-label">Active Members</div>
+      <ul id="user-list"></ul>
+    </div>
+
+    <div id="chat-area">
+      <div id="chat-header">
+        <div>
+          <div id="chat-title">No conversation selected</div>
+          <div id="chat-subtitle">Pick an active member from the sidebar to start chatting</div>
+        </div>
+        <div id="user-profile">
+          <div id="profile-avatar">
+            <span id="profile-initials">ME</span>
+            <span class="status-dot"></span>
+          </div>
+          <div id="profile-details">
+            <span id="profile-name">Guest</span>
+            <span id="profile-role">You</span>
+          </div>
+        </div>
+      </div>
+      <div id="messages">
+        <div class="empty-state">Share your invite link so friends can join this room.</div>
+      </div>
+      <form id="input-bar" onsubmit="sendMessage(event)">
+        <input type="text" id="msg-input" placeholder="Write a message..." disabled />
+        <button type="submit" id="send-btn" disabled>Send</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    let stompClient = null;
+    let currentUser = "";
+    let currentRoom = "";
+    let selectedUser = null;
+    let activeUsers = [];
+    const chatHistory = {};
+    const unreadCounts = {};
+
+    window.onload = () => {
+      const params = new URLSearchParams(window.location.search);
+      const roomParam = params.get("room");
+      if (roomParam) {
+        document.getElementById("room-input").value = roomParam;
+      }
+    };
+
+    function generateRoom() {
+      const code = "rm-" + Math.random().toString(36).substring(2, 8);
+      document.getElementById("room-input").value = code;
+    }
+
+    function connect() {
+      currentUser = document.getElementById("username-input").value.trim();
+      currentRoom = document.getElementById("room-input").value.trim();
+      if (!currentUser || !currentRoom) {
+        alert("Enter both a display name and a room code.");
+        return;
+      }
+
+      window.history.replaceState({}, "", "?room=" + encodeURIComponent(currentRoom));
+
+      const socket = new SockJS('/ws');
+      stompClient = Stomp.over(socket);
+      stompClient.debug = null;
+
+      stompClient.connect({}, () => {
+        document.getElementById("login-screen").style.display = "none";
+        document.getElementById("chat-app").style.display = "flex";
+        document.getElementById("room-pill").innerText = currentRoom;
+
+        // Populate top-right profile badge
+        document.getElementById("profile-name").innerText = currentUser;
+        document.getElementById("profile-initials").innerText = currentUser.substring(0, 2).toUpperCase();
+
+        stompClient.subscribe('/topic/users-' + currentRoom, (payload) => {
+          const data = JSON.parse(payload.body);
+          activeUsers = data.onlineUsers || [];
+          renderUserList();
+        });
+
+        stompClient.subscribe('/queue/messages-' + currentRoom + '-' + currentUser, (payload) => {
+          const msg = JSON.parse(payload.body);
+          msg.time = formatTime();
+          saveMessage(msg.sender, msg);
+
+          if (selectedUser === msg.sender) {
+            appendMessage(msg, true);
+          } else {
+            unreadCounts[msg.sender] = (unreadCounts[msg.sender] || 0) + 1;
+            renderUserList();
+          }
+        });
+
+        stompClient.send("/app/chat.addUser", {}, JSON.stringify({
+          roomId: currentRoom,
+          sender: currentUser,
+          type: 'JOIN'
+        }));
+      });
+    }
+
+    function copyInviteLink() {
+      navigator.clipboard.writeText(window.location.href);
+      const btn = document.getElementById("copy-link-btn");
+      btn.innerText = "Invite Link Copied!";
+      setTimeout(() => btn.innerText = "Copy Invite Link", 2000);
+    }
+
+    function renderUserList() {
+      const list = document.getElementById("user-list");
+      list.innerHTML = "";
+      activeUsers.forEach(user => {
+        if (user === currentUser) return;
+        const li = document.createElement("li");
+        if (user === selectedUser) li.classList.add("active");
+
+        const initials = user.substring(0, 2).toUpperCase();
+        const unread = unreadCounts[user] || 0;
+
+        li.innerHTML = `
+          <div class="user-info">
+            <div class="avatar">${initials}<span class="status-dot"></span></div>
+            <span>${user}</span>
+          </div>
+          ${unread > 0 ? `<span class="unread-badge">${unread}</span>` : ""}
+        `;
+        li.onclick = () => selectUser(user);
+        list.appendChild(li);
+      });
+    }
+
+    function selectUser(user) {
+      selectedUser = user;
+      unreadCounts[user] = 0;
+      document.getElementById("chat-title").innerText = user;
+      document.getElementById("chat-subtitle").innerText = "Online • Ephemeral session";
+      document.getElementById("msg-input").disabled = false;
+      document.getElementById("send-btn").disabled = false;
+      document.getElementById("msg-input").focus();
+
+      renderUserList();
+
+      const msgBox = document.getElementById("messages");
+      msgBox.innerHTML = "";
+      (chatHistory[user] || []).forEach(msg => appendMessage(msg, false));
+    }
+
+    function sendMessage(event) {
+      event.preventDefault();
+      const input = document.getElementById("msg-input");
+      const content = input.value.trim();
+      if (!content || !selectedUser) return;
+
+      const chatMessage = {
+        roomId: currentRoom,
+        sender: currentUser,
+        recipient: selectedUser,
+        content: content,
+        type: 'CHAT',
+        time: formatTime()
+      };
+
+      stompClient.send("/app/chat.privateMessage", {}, JSON.stringify(chatMessage));
+      saveMessage(selectedUser, chatMessage);
+      appendMessage(chatMessage, true);
+      input.value = "";
+    }
+
+    function saveMessage(peer, msg) {
+      if (!chatHistory[peer]) chatHistory[peer] = [];
+      chatHistory[peer].push(msg);
+    }
+
+    function appendMessage(msg, isNew = false) {
+      const msgBox = document.getElementById("messages");
+      const empty = msgBox.querySelector(".empty-state");
+      if (empty) empty.remove();
+
+      const wrapper = document.createElement("div");
+      wrapper.classList.add("msg-wrapper", msg.sender === currentUser ? "sent" : "received");
+      if (!isNew) wrapper.style.animation = "none";
+
+      const bubble = document.createElement("div");
+      bubble.classList.add("msg");
+      bubble.innerText = msg.content;
+
+      const time = document.createElement("div");
+      time.classList.add("msg-time");
+      time.innerText = msg.time || formatTime();
+
+      wrapper.appendChild(bubble);
+      wrapper.appendChild(time);
+      msgBox.appendChild(wrapper);
+      msgBox.scrollTop = msgBox.scrollHeight;
+    }
+
+    function formatTime() {
+      return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+  </script>
+</body>
+</html>

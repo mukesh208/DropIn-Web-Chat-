@@ -3,7 +3,7 @@ WORKDIR /app
 COPY pom.xml .
 RUN mkdir -p src/main/java/com/chat/webchat src/main/resources/static
 COPY *.java src/main/java/com/chat/webchat/
-COPY index.html src/main/resources/static/
+COPY index.html clip.mp4 src/main/resources/static/
 RUN mvn clean package -DskipTests
 
 FROM eclipse-temurin:17-jre-alpine

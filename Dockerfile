@@ -1,7 +1,9 @@
 FROM maven:3.9-eclipse-temurin-17-alpine AS build
 WORKDIR /app
 COPY pom.xml .
-COPY src ./src
+RUN mkdir -p src/main/java/com/chat/webchat src/main/resources/static
+COPY *.java src/main/java/com/chat/webchat/
+COPY index.html src/main/resources/static/
 RUN mvn clean package -DskipTests
 
 FROM eclipse-temurin:17-jre-alpine

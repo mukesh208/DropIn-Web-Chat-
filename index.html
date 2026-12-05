@@ -22,7 +22,7 @@
     * { box-sizing: border-box; font-family: 'Inter', system-ui, -apple-system, sans-serif; margin: 0; padding: 0; }
     body { background: var(--bg-main); color: var(--text-primary); height: 100vh; display: flex; justify-content: center; align-items: center; overflow: hidden; }
 
-    /* Full-Screen Background Video + Subtle Dark Tint */
+    /* Full-Screen Background Video + Light Tint */
     #bg-video-wrap {
       position: fixed;
       inset: 0;
@@ -37,20 +37,20 @@
     #bg-video-overlay {
       position: absolute;
       inset: 0;
-      background: rgba(15, 23, 42, 0.45);
+      background: rgba(15, 23, 42, 0.25);
     }
 
-    /* Transparent Glassmorphism Login Card */
+    /* Ultra-Transparent Glassmorphism Login Card */
     #login-screen {
       position: relative;
       z-index: 1;
-      background: rgba(15, 23, 42, 0.42);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
+      background: rgba(15, 23, 42, 0.22);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
       padding: 2.5rem;
       border-radius: 16px;
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
       width: 90%;
       max-width: 380px;
       text-align: center;
@@ -61,19 +61,19 @@
       border-radius: 12px; display: flex; align-items: center; justify-content: center;
       font-weight: 800; font-size: 22px; color: white;
     }
-    #login-screen h2 { font-size: 1.4rem; margin-bottom: 6px; }
-    #login-screen p { color: #cbd5e1; font-size: 0.88rem; margin-bottom: 20px; }
+    #login-screen h2 { font-size: 1.4rem; margin-bottom: 6px; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.4); }
+    #login-screen p { color: #e2e8f0; font-size: 0.88rem; margin-bottom: 20px; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.4); }
     #login-screen input {
       width: 100%; padding: 12px 14px; margin-bottom: 12px;
-      background: rgba(15, 23, 42, 0.55);
-      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(15, 23, 42, 0.32);
+      border: 1px solid rgba(255, 255, 255, 0.22);
       border-radius: 10px; color: white; font-size: 0.95rem; outline: none;
       transition: border-color 0.2s, background 0.2s;
     }
     #login-screen input::placeholder { color: #cbd5e1; }
     #login-screen input:focus {
       border-color: var(--accent);
-      background: rgba(15, 23, 42, 0.78);
+      background: rgba(15, 23, 42, 0.58);
     }
     .btn-row { display: flex; gap: 10px; margin-top: 6px; }
     button {
@@ -84,11 +84,11 @@
     button:hover { background: var(--accent-hover); }
     button:active { transform: scale(0.98); }
     button.secondary {
-      background: rgba(51, 65, 85, 0.72);
-      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(51, 65, 85, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.2);
       color: var(--text-primary);
     }
-    button.secondary:hover { background: rgba(71, 85, 105, 0.88); }
+    button.secondary:hover { background: rgba(71, 85, 105, 0.78); }
 
     /* Main App Layout */
     #chat-app {
@@ -318,6 +318,16 @@
       const roomParam = params.get("room");
       if (roomParam) {
         document.getElementById("room-input").value = roomParam;
+      }
+
+      // Guarantee seamless video loop across all browsers
+      const bgVideo = document.getElementById("bg-video");
+      if (bgVideo) {
+        bgVideo.loop = true;
+        bgVideo.addEventListener("ended", () => {
+          bgVideo.currentTime = 0;
+          bgVideo.play();
+        });
       }
     };
 

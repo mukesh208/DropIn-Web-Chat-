@@ -22,13 +22,35 @@
     * { box-sizing: border-box; font-family: 'Inter', system-ui, -apple-system, sans-serif; margin: 0; padding: 0; }
     body { background: var(--bg-main); color: var(--text-primary); height: 100vh; display: flex; justify-content: center; align-items: center; overflow: hidden; }
 
-    /* Login Card */
+    /* Full-Screen Background Video + Subtle Dark Tint */
+    #bg-video-wrap {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+    }
+    #bg-video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    #bg-video-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+    }
+
+    /* Transparent Glassmorphism Login Card */
     #login-screen {
-      background: var(--bg-panel);
+      position: relative;
+      z-index: 1;
+      background: rgba(15, 23, 42, 0.42);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
       padding: 2.5rem;
       border-radius: 16px;
-      border: 1px solid var(--border);
-      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
       width: 90%;
       max-width: 380px;
       text-align: center;
@@ -40,14 +62,19 @@
       font-weight: 800; font-size: 22px; color: white;
     }
     #login-screen h2 { font-size: 1.4rem; margin-bottom: 6px; }
-    #login-screen p { color: var(--text-muted); font-size: 0.88rem; margin-bottom: 20px; }
+    #login-screen p { color: #cbd5e1; font-size: 0.88rem; margin-bottom: 20px; }
     #login-screen input {
       width: 100%; padding: 12px 14px; margin-bottom: 12px;
-      background: var(--bg-main); border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.18);
       border-radius: 10px; color: white; font-size: 0.95rem; outline: none;
-      transition: border-color 0.2s;
+      transition: border-color 0.2s, background 0.2s;
     }
-    #login-screen input:focus { border-color: var(--accent); }
+    #login-screen input::placeholder { color: #cbd5e1; }
+    #login-screen input:focus {
+      border-color: var(--accent);
+      background: rgba(15, 23, 42, 0.78);
+    }
     .btn-row { display: flex; gap: 10px; margin-top: 6px; }
     button {
       padding: 12px 16px; background: var(--accent); color: white;
@@ -56,11 +83,17 @@
     }
     button:hover { background: var(--accent-hover); }
     button:active { transform: scale(0.98); }
-    button.secondary { background: var(--bg-elevated); color: var(--text-primary); }
-    button.secondary:hover { background: #475569; }
+    button.secondary {
+      background: rgba(51, 65, 85, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--text-primary);
+    }
+    button.secondary:hover { background: rgba(71, 85, 105, 0.88); }
 
     /* Main App Layout */
     #chat-app {
+      position: relative;
+      z-index: 1;
       display: none; width: 95vw; max-width: 1100px; height: 90vh;
       background: var(--bg-panel); border-radius: 16px; border: 1px solid var(--border);
       overflow: hidden; box-shadow: 0 25px 50px rgba(0, 0, 0, 0.5);
@@ -216,11 +249,16 @@
 </head>
 <body>
 
+  <div id="bg-video-wrap">
+    <video id="bg-video" src="clip.mp4" autoplay loop muted playsinline></video>
+    <div id="bg-video-overlay"></div>
+  </div>
+
   <div id="login-screen">
     <div class="brand-icon">D</div>
     <h2>DropIn</h2>
     <p>Here We Go!</p>
-    <input type="text" id="username-input" placeholder="Enter Your Name" />
+    <input type="text" id="username-input" placeholder="Enter your name" />
     <input type="text" id="room-input" placeholder="Room code" />
     <div class="btn-row">
       <button type="button" class="secondary" onclick="generateRoom()">Generate Code</button>
@@ -292,7 +330,7 @@
       currentUser = document.getElementById("username-input").value.trim();
       currentRoom = document.getElementById("room-input").value.trim();
       if (!currentUser || !currentRoom) {
-        alert("Enter both a display name and a room code.");
+        alert("Enter both your name and a room code.");
         return;
       }
 
@@ -303,6 +341,11 @@
       stompClient.debug = null;
 
       stompClient.connect({}, () => {
+        // Stop and hide background video once inside the chat room
+        const bgVideo = document.getElementById("bg-video");
+        if (bgVideo) bgVideo.pause();
+        document.getElementById("bg-video-wrap").style.display = "none";
+
         document.getElementById("login-screen").style.display = "none";
         document.getElementById("chat-app").style.display = "flex";
         document.getElementById("room-pill").innerText = currentRoom;
